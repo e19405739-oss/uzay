@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canlı Hava Durumu</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: #94a3b8;
+        }
+
+        .search-box input:focus {
+            border-color: #38bdf8;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .search-box button {
+            padding: 14px 24px;
+            border-radius: 12px;
+            border: none;
+            background: #0284c7;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .search-box button:hover {
+            background: #0369a1;
+        }
+
+        .suggestions-list {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .suggestion-item {
+            padding: 12px 18px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background: #334155;
+        }
+
+        .status-msg {
+            text-align: center;
+            padding: 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .status-msg.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .current-card, .forecast-section {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .location-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .location-header h2 {
+            font-size: 1.75rem;
+        }
+
+        .location-header p {
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        .location-header small {
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+
+        .weather-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 999px;
+        }
+
+        .icon-large {
+            font-size: 1.8rem;
+        }
+
+        .temp-main {
+            display: flex;
+            align-items: baseline;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        #current-temp {
+            font-size: 3.5rem;
+            font-weight: 700;
+        }
+
+        #feels-like {
+            color: #cbd5e1;
+            font-size: 1.1rem;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .detail-item {
+            background: rgba(15, 23, 42, 0.45);
+            padding: 14px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-item .label {
+            font-size: 0.82rem;
+            color: #94a3b8;
+        }
+
+        .detail-item .value {
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .forecast-section h3 {
+            margin-bottom: 16px;
+            font-size: 1.2rem;
+        }
+
+        .hourly-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+
+        .hourly-card {
+            min-width: 90px;
+            background: rgba(15, 23, 42, 0.45);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .daily-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .daily-row {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1fr;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.45);
+            padding: 12px 16px;
+            border-radius: 12px;
+        }
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-top: 24px;
+        }
+
+        @media (max-width: 600px) {
+            .search-box {
+                flex-direction: column;
+            }
+            .daily-row {
+                grid-template-columns: 1.2fr 0.8fr 1fr;
+            }
+            .daily-row .precip-col {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Canlı Hava Durumu</h1>
+            <p>Ülke, şehir veya ilçe adı girerek anlık ve 7 günlük detaylı tahminlere ulaşın.</p>
+        </header>
+
+        <form id="search-form" class="search-box">
+            <input type="text" id="location-input" placeholder="Örn: Çumra, Konya, Türkiye veya Kadıköy, İstanbul" required autocomplete="off">
+            <button type="submit" id="search-btn">Sorgula</button>
+        </form>
+
+        <div id="suggestions" class="suggestions-list hidden"></div>
+        <div id="loading" class="status-msg hidden">Veriler yükleniyor...</div>
+        <div id="error-msg" class="status-msg error hidden"></div>
+
+        <main id="weather-content" class="hidden">
+            <section class="current-card">
+                <div class="location-header">
+                    <div>
+                        <h2 id="city-name">--</h2>
+                        <p id="region-country">--</p>
+                        <small id="coordinates">--</small>
+                    </div>
+                    <div class="weather-badge">
+                        <span id="weather-icon" class="icon-large">☀️</span>
+                        <span id="weather-desc">--</span>
+                    </div>
+                </div>
+
+                <div class="temp-main">
+                    <span id="current-temp">--°C</span>
+                    <span id="feels-like">Hissedilen: --°C</span>
+                </div>
+
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <span class="label">Nem Oranı</span>
+                        <span id="humidity" class="value">--%</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Rüzgar Hızı & Yönü</span>
+                        <span id="wind" class="value">-- km/s</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Basınç</span>
+                        <span id="pressure" class="value">-- hPa</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Bulut Oranı</span>
+                        <span id="clouds" class="value">--%</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Anlık Yağış</span>
+                        <span id="precipitation" class="value">-- mm</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">UV İndeksi (Max)</span>
+                        <span id="uv-index" class="value">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Gün Doğumu</span>
+                        <span id="sunrise" class="value">--:--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Gün Batımı</span>
+                        <span id="sunset" class="value">--:--</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="forecast-section">
+                <h3>24 Saatlik Tahmin</h3>
+                <div id="hourly-list" class="hourly-scroll"></div>
+            </section>
+
+            <section class="forecast-section">
+                <h3>7 Günlük Hava Tahmini</h3>
+                <div id="daily-list" class="daily-grid"></div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Veri Sağlayıcı: Open-Meteo Açık Hava Durumu API (API Anahtarı Gerektirmez)</p>
+        </footer>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById("search-form");
+        const locationInput = document.getElementById("location-input");
+        const suggestionsBox = document.getElementById("suggestions");
+        const loadingEl = document.getElementById("loading");
+        const errorEl = document.getElementById("error-msg");
+        const weatherContent = document.getElementById("weather-content");
+
+        const WMO_CODES = {
+            0: { text: "Açık Gökyüzü", icon: "☀️" },
+            1: { text: "Çoğunlukla Açık", icon: "🌤️" },
+            2: { text: "Parçalı Bulutlu", icon: "⛅" },
+            3: { text: "Kapalı", icon: "☁️" },
+            45: { text: "Sisli", icon: "🌫️" },
+            48: { text: "Kırağılı Sis", icon: "🌫️" },
+            51: { text: "Hafif Çiseleme", icon: "🌦️" },
+            53: { text: "Orta Çiseleme", icon: "🌦️" },
+            55: { text: "Yoğun Çiseleme", icon: "🌧️" },
+            61: { text: "Hafif Yağmur", icon: "🌦️" },
+            63: { text: "Orta Şiddetli Yağmur", icon: "🌧️" },
+            65: { text: "Şiddetli Yağmur", icon: "⛈️" },
+            71: { text: "Hafif Kar Yağışı", icon: "🌨️" },
+            73: { text: "Orta Kar Yağışı", icon: "❄️" },
+            75: { text: "Yoğun Kar Yağışı", icon: "❄️" },
+            80: { text: "Hafif Sağanak", icon: "🌦️" },
+            81: { text: "Orta Sağanak", icon: "🌧️" },
+            82: { text: "Şiddetli Sağanak", icon: "⛈️" },
+            95: { text: "Gök Gürültülü Fırtına", icon: "⛈️" },
+            96: { text: "Dolu ile Fırtına", icon: "⛈️" },
+            99: { text: "Şiddetli Dolu Fırtınası", icon: "⛈️" }
+        };
+
+        function getWeatherInfo(code) {
+            return WMO_CODES[code] || { text: "Bilinmiyor", icon: "🌡️" };
+        }
+
+        function getWindDirection(deg) {
+            const dirs = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"];
+            return dirs[Math.round(deg / 45) % 8];
+        }
+
+        function showError(message) {
+            loadingEl.classList.add("hidden");
+            suggestionsBox.classList.add("hidden");
+            errorEl.textContent = message;
+            errorEl.classList.remove("hidden");
+        }
+
+        async function searchLocation(query) {
+            errorEl.classList.add("hidden");
+            suggestionsBox.classList.add("hidden");
+            loadingEl.classList.remove("hidden");
+
+            const cleanedQuery = query.split(",")[0].trim();
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanedQuery)}&count=8&language=tr&format=json`;
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("Konum servisine bağlanılamadı.");
+                const data = await res.json();
+
+                if (!data.results || data.results.length === 0) {
+                    showError("Girilen ülke, şehir veya ilçe bulunamadı. Lütfen yazımı kontrol edin.");
+                    return;
+                }
+
+                loadingEl.classList.add("hidden");
+
+                if (data.results.length === 1) {
+                    fetchWeather(data.results[0]);
+                } else {
+                    renderSuggestions(data.results);
+                }
+            } catch (err) {
+                showError("Bağlantı hatası: " + err.message);
+            }
+        }
+
+        function renderSuggestions(locations) {
+            suggestionsBox.innerHTML = "";
+            locations.forEach((loc) => {
+                const div = document.createElement("div");
+                div.className = "suggestion-item";
+                const regionParts = [loc.admin2, loc.admin1, loc.country].filter(Boolean);
+                div.innerHTML = `
+                    <strong>${loc.name}</strong>
+                    <span>${regionParts.join(", ")}</span>
+                `;
+                div.addEventListener("click", () => {
+                    suggestionsBox.classList.add("hidden");
+                    fetchWeather(loc);
+                });
+                suggestionsBox.appendChild(div);
+            });
+            suggestionsBox.classList.remove("hidden");
+        }
+
+        async function fetchWeather(loc) {
+            loadingEl.classList.remove("hidden");
+            errorEl.classList.add("hidden");
+
+            const params = new URLSearchParams({
+                latitude: loc.latitude,
+                longitude: loc.longitude,
+                current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m",
+                hourly: "temperature_2m,weather_code,precipitation_probability",
+                daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum",
+                timezone: "auto",
+                forecast_days: 7
+            });
+
+            const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("Hava durumu verisi alınamadı.");
+                const data = await res.json();
+                renderWeather(loc, data);
+            } catch (err) {
+                showError("Veri çekme hatası: " + err.message);
+            } finally {
+                loadingEl.classList.add("hidden");
+            }
+        }
+
+        function renderWeather(loc, data) {
+            const current = data.current;
+            const daily = data.daily;
+            const hourly = data.hourly;
+            const info = getWeatherInfo(current.weather_code);
+
+            const regionParts = [loc.admin2, loc.admin1, loc.country].filter(Boolean);
+
+            document.getElementById("city-name").textContent = loc.name;
+            document.getElementById("region-country").textContent = regionParts.join(" / ");
+            document.getElementById("coordinates").textContent = `Enlem: ${loc.latitude.toFixed(2)}° | Boylam: ${loc.longitude.toFixed(2)}° | Rakım: ${loc.elevation || 0}m`;
+
+            document.getElementById("weather-icon").textContent = info.icon;
+            document.getElementById("weather-desc").textContent = info.text;
+            document.getElementById("current-temp").textContent = `${Math.round(current.temperature_2m)}°C`;
+            document.getElementById("feels-like").textContent = `Hissedilen: ${Math.round(current.apparent_temperature)}°C`;
+
+            document.getElementById("humidity").textContent = `%${current.relative_humidity_2m}`;
+            document.getElementById("wind").textContent = `${current.wind_speed_10m} km/s (${getWindDirection(current.wind_direction_10m)})`;
+            document.getElementById("pressure").textContent = `${Math.round(current.surface_pressure)} hPa`;
+            document.getElementById("clouds").textContent = `%${current.cloud_cover}`;
+            document.getElementById("precipitation").textContent = `${current.precipitation} mm`;
+            document.getElementById("uv-index").textContent = daily.uv_index_max[0];
+            document.getElementById("sunrise").textContent = daily.sunrise[0].split("T")[1];
+            document.getElementById("sunset").textContent = daily.sunset[0].split("T")[1];
+
+            const hourlyList = document.getElementById("hourly-list");
+            hourlyList.innerHTML = "";
+            const currentHourIndex = hourly.time.findIndex(t => t >= current.time.slice(0, 13));
+            const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
+
+            for (let i = startIdx; i < startIdx + 24 && i < hourly.time.length; i++) {
+                const hInfo = getWeatherInfo(hourly.weather_code[i]);
+                const timeStr = hourly.time[i].split("T")[1];
+                const card = document.createElement("div");
+                card.className = "hourly-card";
+                card.innerHTML = `
+                    <span>${timeStr}</span>
+                    <span style="font-size:1.5rem">${hInfo.icon}</span>
+                    <strong>${Math.round(hourly.temperature_2m[i])}°C</strong>
+                    <small style="color:#38bdf8">💧%${hourly.precipitation_probability[i] || 0}</small>
+                `;
+                hourlyList.appendChild(card);
+            }
+
+            const dailyList = document.getElementById("daily-list");
+            dailyList.innerHTML = "";
+            const daysTr = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+            for (let i = 0; i < daily.time.length; i++) {
+                const dateObj = new Date(daily.time[i]);
+                const dayName = i === 0 ? "Bugün" : daysTr[dateObj.getDay()];
+                const dInfo = getWeatherInfo(daily.weather_code[i]);
+
+                const row = document.createElement("div");
+                row.className = "daily-row";
+                row.innerHTML = `
+                    <span><strong>${dayName}</strong> <small style="color:#94a3b8">(${daily.time[i]})</small></span>
+                    <span>${dInfo.icon} ${dInfo.text}</span>
+                    <span class="precip-col" style="color:#38bdf8">💧 ${daily.precipitation_sum[i]} mm</span>
+                    <span style="text-align:right"><strong>${Math.round(daily.temperature_2m_max[i])}°</strong> / <span style="color:#94a3b8">${Math.round(daily.temperature_2m_min[i])}°</span></span>
+                `;
+                dailyList.appendChild(row);
+            }
+
+            weatherContent.classList.remove("hidden");
+        }
+
+        searchForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const query = locationInput.value.trim();
+            if (query) searchLocation(query);
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            searchLocation("Çumra");
+        });
+    </script>
+</body>
+</html>
